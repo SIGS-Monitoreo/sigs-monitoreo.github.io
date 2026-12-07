@@ -77,7 +77,7 @@ function carg(on,t){$('carg').textContent=t||'Guardando…';$('carg').classList.
 var API='https://script.google.com/macros/s/AKfycbyDDki9lvvxvyCqhSv000ttwnHh37Xw9M61I4Lr3IMOCdGiqc67UQ2Sd8QTW_SX6o5YyA/exec';
 function run(fn,args,ok,err){carg(true);var fail=function(m){if(/sesi[oó]n (vencida|ya est)/i.test(m)){salirLocal();return}err?err(m):alert(m)};fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:args||[]})}).then(function(r){return r.json()}).then(function(j){carg(false);if(j&&j.ok){ok&&ok(j.data)}else{fail((j&&j.error)||'Error del servidor')}}).catch(function(e){carg(false);fail('Sin conexión con el servidor. Revisá internet y volvé a intentar.')})}
 function dispositivo(){var d=LS.get('sigs_disp');if(!d){d='D'+Math.random().toString(36).slice(2,10);LS.set('sigs_disp',d)}return d}
-function salirLocal(){S.token=null;LS.set('sigs_token',null);pantallaIngreso()}
+function salirLocal(){S.token=null;LS.set("sigs_token",null);LS.set("sigs_rol",null);pantallaIngreso()}
 function tomarFoto(input,cb){var el=$(input);el.value='';el.onchange=function(){var f=el.files&&el.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var img=new Image();img.onload=function(){var m=800,w=img.width,h=img.height,k=Math.min(1,m/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.7))};img.src=rd.result};rd.readAsDataURL(f)};el.click()}
 
 /* ---------- Ingreso ---------- */
@@ -87,13 +87,13 @@ function pantallaIngreso(){
     var pu=LS.get('sigs_puesto');if(d.puestos.indexOf(pu)<0)pu=d.puestos[0];
     $('ing').innerHTML='<div style="display:flex;flex-direction:column;gap:14px">'+
       (d.puestos.length>1?'<div><label class="l" for="pu">Puesto</label><select id="pu">'+d.puestos.map(function(p){return'<option'+(p===pu?' selected':'')+'>'+esc(p)+'</option>'}).join('')+'</select></div>':'<input type="hidden" id="pu" value="'+esc(pu)+'">')+
-      '<div><label class="l" for="us">¿Quién sos?</label><select id="us"><option value="">Elegí tu nombre</option>'+d.usuarios.map(function(u){return'<option>'+esc(u)+'</option>'}).join('')+'</select></div>'+
+      '<div><label class="l" for="us">¿Quién sos?</label><select id="us"><option value="">Elegí tu nombre</option><optgroup label="Monitoreo y Portería">'+d.usuarios.map(function(u){return'<option>'+esc(u)+'</option>'}).join('')+'</optgroup>'+((d.gerencia||[]).length?'<optgroup label="Gerencia">'+d.gerencia.map(function(u){return'<option>'+esc(u)+'</option>'}).join('')+'</optgroup>':'')+'</select></div>'+
       '<div><label class="l" for="cl">Clave de 4 números</label><input id="cl" type="password" inputmode="numeric" maxlength="6" autocomplete="off" style="font-size:22px;letter-spacing:8px"></div>'+
       '<div class="err" id="er"></div><button class="btn" id="bi">Ingresar</button></div>';
     $('bi').onclick=function(){
       var n=$('us').value,c=$('cl').value.trim(),p=$('pu').value;$('er').textContent='';
       if(!n||!c){$('er').textContent='Elegí tu nombre y poné tu clave.';return}
-      run('ingresar',[{nombre:n,clave:c,puesto:p,dispositivo:dispositivo()}],function(r){S.token=r.token;LS.set('sigs_token',r.token);LS.set('sigs_puesto',p);cargarTurno()},function(m){$('er').textContent=m});
+      run('ingresar',[{nombre:n,clave:c,puesto:p,dispositivo:dispositivo()}],function(r){S.token=r.token;LS.set('sigs_token',r.token);if(r.rol==='gerencia'){LS.set('sigs_rol','gerencia');cargarTablero();return}LS.set('sigs_rol',null);LS.set('sigs_puesto',p);cargarTurno()},function(m){$('er').textContent=m});
     };
   },function(m){$('ing').innerHTML='<div class="err">'+esc(m)+'</div>'});
 }
@@ -220,10 +220,45 @@ function entregarYa(){
   run('entregar',[S.token,{recibe:r,indicaciones:$('ind').value}],function(m){toast(m);salirLocal()},function(m){er.textContent=m});
 }
 
+
+/* ---------- Tablero de gerencia ---------- */
+function cargarTablero(){run('tablero',[S.token],function(d){S.tab=d;pantallaTablero()})}
+function salirGerencia(){var t=S.token;S.token=null;LS.set('sigs_token',null);LS.set('sigs_rol',null);if(t)run('salirGerencia',[t],function(){});pantallaIngreso()}
+function pantallaTablero(){
+  var d=S.tab,h='<div class="top"><div class="fila" style="justify-content:space-between"><span class="marca">SIGS · GERENCIA</span><span style="font-size:12px;color:#C9D6E3">Actualizado '+esc(d.actualizado)+'</span></div><h1>Tablero general</h1><div class="sub">'+esc(d.quien)+'</div></div><div class="cont">';
+  d.puestos.forEach(function(p){
+    h+='<div class="card"><h2>Ahora en el puesto · '+esc(p.puesto)+'</h2>';
+    if(p.vacio){h+='<div class="aviso ma" style="padding:10px 12px">Nadie inició sesión en este puesto.</div></div>';return}
+    h+='<div class="fila" style="justify-content:space-between"><b style="font-size:18px">'+esc(p.usuario)+'</b><span class="nota">'+esc(p.turno?'Turno '+p.turno:'')+'</span></div>'+
+      fila('Ingresó',p.ingreso,true)+
+      fila('Checklist de recepción',p.checklist?p.checklist.split(' ')[1]||p.checklist:(p.checklistTarde?'No lo cargó':'Pendiente'),!!p.checklist)+
+      (p.bateria!==''?fila('Recibió el celular con',p.bateria+'% de batería',Number(p.bateria)>=80):'')+
+      (p.checkFin?fila('Checklist de entrega',p.checkFin.split(' ')[1]||p.checkFin,true):'')+'</div>';
+  });
+  h+='<div class="card"><div class="fila" style="justify-content:space-between"><h2 style="color:var(--ma)">Alertas · últimas 24 h</h2><span style="background:var(--mab);color:var(--ma);font-size:12px;font-weight:700;border-radius:10px;padding:2px 9px">'+d.alertas.length+'</span></div>'+
+    (d.alertas.length?d.alertas.map(function(a){return'<div class="punto"><i style="background:'+(a.nivel==='alta'?'var(--ma)':'var(--na)')+'"></i><div><b>'+esc(a.t)+'</b><div class="nota">'+esc(a.d)+'</div></div></div>'}).join(''):'<div class="nota">Sin alertas.</div>')+'</div>';
+  var r=d.resumen;
+  h+='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">'+num(r.fuera,'Fuera de servicio','var(--ma)')+num(r.sinDerivar,'Sin derivar','var(--na)')+num(r.vencidas,'Derivadas vencidas','var(--os)')+'</div>';
+  h+='<div class="card"><h2>Equipos fuera de servicio</h2>'+(d.equipos.length?d.equipos.map(function(e){
+    var tag=!e.derivada?['Sin derivar','#FFF4E5','#9A4A05']:e.vencida?['Vencida','#FDECEA','#B42318']:[/^OTTO/i.test(e.medio)?e.medio:'Derivada a '+e.derivada,'#E6F0FA','#0E4E86'];
+    return'<div class="preg"><div class="fila" style="justify-content:space-between;align-items:flex-start"><b style="font-size:15px">'+esc(e.n)+'</b><span style="font-size:11px;font-weight:700;border-radius:8px;padding:3px 8px;background:'+tag[1]+';color:'+tag[2]+';text-align:right">'+esc(tag[0])+'</span></div>'+
+      (e.d?'<div style="font-size:13px;color:var(--gr);line-height:1.4">'+esc(e.d)+'</div>':'')+
+      '<div class="nota">Desde '+esc(e.desde)+' · '+e.reportes+(e.reportes===1?' reporte':' reportes')+(e.derivada?' · derivada hace '+esc(e.hace)+(/^OTTO/i.test(e.medio)?'':' a '+esc(e.derivada)):'')+'</div></div>'}).join(''):'<div class="nota">No hay equipos fuera de servicio.</div>')+
+    '<a href="'+esc(d.urlPC)+'" target="_blank" style="font-size:13px;font-weight:600;color:var(--az)">Derivar o cerrar desde el tablero completo ›</a></div>';
+  h+='<div class="card"><h2>Novedades · últimas 48 h</h2>'+(d.novedades.length?d.novedades.map(function(n){return'<div class="punto"><i style="background:'+(/resuelta/i.test(n.estado)?'#2E7D32':/cr[ií]tica|alta/i.test(n.prioridad)?'var(--ma)':'var(--na)')+'"></i><div>'+esc(n.t)+'<div class="nota">'+esc(n.prioridad)+' · '+esc(n.categoria)+' · '+esc(n.quien)+' · '+esc(n.cuando)+' · '+esc(n.estado)+'</div></div></div>'}).join(''):'<div class="nota">Sin novedades.</div>')+'</div>';
+  var mx=Math.max.apply(null,d.cumplimiento.map(function(c){return c.inicio+c.fin}).concat([1]));
+  h+='<div class="card"><h2>Checklists · últimos 7 días</h2>'+d.cumplimiento.map(function(c){var t=c.inicio+c.fin;return'<div style="display:flex;flex-direction:column;gap:4px"><div class="fila" style="justify-content:space-between;font-size:14px"><span>'+esc(c.n)+'</span><b>'+c.inicio+' recepción · '+c.fin+' entrega</b></div><div style="height:8px;background:#E6ECF3;border-radius:4px"><div style="height:8px;border-radius:4px;width:'+Math.round(t/mx*100)+'%;background:'+(c.inicio===c.fin?'var(--az)':'var(--na)')+'"></div></div></div>'}).join('')+
+    '<div class="nota">Naranja: la cantidad de recepciones y entregas no coincide (le falta cargar alguno).</div></div>';
+  h+='<button class="btn" onclick="cargarTablero()">Actualizar</button><button class="btn sec" onclick="salirGerencia()">Salir</button></div>';
+  $('app').innerHTML=h;
+}
+function fila(t,v,ok){return'<div class="fila" style="justify-content:space-between;font-size:14px"><span style="color:var(--gr)">'+esc(t)+'</span><b style="color:'+(ok?'var(--ok)':'var(--ma)')+'">'+esc(v)+'</b></div>'}
+function num(n,t,c){return'<div class="card" style="padding:12px;gap:2px"><b style="font-size:26px;color:'+c+'">'+n+'</b><span style="font-size:12px;color:var(--gr)">'+esc(t)+'</span></div>'}
+
 /* ---------- Arranque ---------- */
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
 S.token=LS.get('sigs_token');
-if(S.token)cargarTurno();else pantallaIngreso();
+if(S.token){LS.get('sigs_rol')==='gerencia'?cargarTablero():cargarTurno()}else pantallaIngreso();
 </script>
 </body>
 </html>
