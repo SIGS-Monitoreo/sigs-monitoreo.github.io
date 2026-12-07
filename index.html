@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>SIGS · Monitoreo</title>
+<meta name="theme-color" content="#0E2238">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<style>
+:root{--az:#006AB5;--os:#0E2238;--na:#C9640A;--fo:#F5F7FA;--bo:#DCE4EC;--tx:#0E2238;--gr:#3D4B5C;--mu:#5E6B7A;--ok:#1B5E20;--okb:#E8F5E9;--ma:#B42318;--mab:#FDECEA}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Roboto,Arial,sans-serif;background:var(--fo);color:var(--tx);-webkit-text-size-adjust:100%}
+button,input,select,textarea{font-family:inherit;font-size:16px}
+.top{background:var(--os);color:#fff;padding:16px 18px;position:sticky;top:0;z-index:5}
+.top .marca{color:#7FB8E6;font-size:12px;font-weight:700;letter-spacing:2px}
+.top h1{margin:4px 0 0;font-size:22px}
+.top .sub{color:#C9D6E3;font-size:14px;margin-top:2px}
+.fila{display:flex;align-items:center;gap:10px}
+.volver{background:none;border:0;color:#fff;font-size:26px;padding:0 8px 0 0;line-height:1}
+.cont{padding:14px 16px 40px;display:flex;flex-direction:column;gap:14px;max-width:560px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--bo);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-size:12px;font-weight:700;letter-spacing:1px;color:var(--az);text-transform:uppercase}
+label.l{font-size:13px;font-weight:600;color:var(--gr)}
+select,input[type=password],input[type=number],input[type=time],textarea{width:100%;border:1px solid #C5D0DC;border-radius:12px;padding:12px;background:#fff;color:var(--tx)}
+textarea{min-height:84px;resize:vertical}
+.btn{height:56px;border:0;border-radius:14px;background:var(--az);color:#fff;font-size:17px;font-weight:700;width:100%}
+.btn.na{background:var(--na)}.btn.sec{background:#fff;color:var(--az);border:1px solid #9FB3C8}
+.btn:disabled{opacity:.5}
+.grande{display:flex;align-items:center;gap:14px;background:var(--az);color:#fff;border:0;border-radius:16px;padding:18px;text-align:left;width:100%}
+.grande b{font-size:18px;display:block}.grande span{font-size:13px;color:#CFE4F6}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mini{background:#fff;border:1px solid var(--bo);border-radius:16px;padding:16px;text-align:left;color:var(--tx);display:flex;flex-direction:column;gap:6px}
+.mini b{font-size:16px}.mini span{font-size:12px;color:var(--mu)}
+.aviso{border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.45}
+.aviso.na{background:#FFF4E5;border:1px solid #F2C894}.aviso.ok{background:var(--okb);border:1px solid #B7DDB9;color:var(--ok)}.aviso.ma{background:var(--mab);border:1px solid #E7B4AE;color:#7A1A12}
+.preg{display:flex;flex-direction:column;gap:8px;padding-bottom:12px;border-bottom:1px solid #EEF2F6}
+.preg:last-child{border-bottom:0;padding-bottom:0}
+.preg .t{font-size:15px;line-height:1.35}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{flex:1 1 auto;min-height:44px;border:1px solid #C5D0DC;background:#fff;border-radius:10px;padding:8px 12px;font-size:14px;color:var(--gr)}
+.seg button.on{background:var(--az);border-color:var(--az);color:#fff;font-weight:700}
+.seg button.on.mal{background:var(--ma);border-color:var(--ma)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1px solid #C5D0DC;background:#fff;border-radius:20px;padding:10px 14px;font-size:14px;color:var(--tx)}
+.chips button.on{background:var(--az);border-color:var(--az);color:#fff;font-weight:700}
+.punto{display:flex;gap:10px;font-size:14px;line-height:1.4}
+.punto i{width:8px;height:8px;border-radius:50%;margin-top:6px;flex-shrink:0;background:var(--na)}
+.nota{font-size:12px;color:var(--mu);line-height:1.4}
+.err{color:var(--ma);font-size:14px;font-weight:600;min-height:18px}
+.marcaCDS{background:var(--az);color:#fff;font-weight:800;font-size:13px;letter-spacing:2px;padding:6px 10px;border-radius:4px;display:inline-block}
+.login{min-height:100vh;background:var(--os);display:flex;flex-direction:column}
+.login .cab{padding:48px 28px 28px;color:#fff}
+.login .cab h1{font-size:44px;margin:18px 0 6px;letter-spacing:-1px}
+.login .cuerpo{flex:1;background:var(--fo);border-radius:24px 24px 0 0;padding:28px 22px;display:flex;flex-direction:column;gap:14px;max-width:560px;width:100%;margin:0 auto}
+.cargando{position:fixed;inset:0;background:rgba(14,34,56,.45);display:none;align-items:center;justify-content:center;z-index:20;color:#fff;font-weight:700}
+.cargando.on{display:flex}
+.toast{position:fixed;left:16px;right:16px;bottom:18px;background:var(--os);color:#fff;border-radius:12px;padding:14px 16px;font-size:15px;display:none;z-index:30}
+.toast.on{display:block}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="cargando" id="carg">Guardando…</div>
+<div class="toast" id="toast"></div>
+<input type="file" id="cam" accept="image/*" capture="user" style="display:none">
+<input type="file" id="cam2" accept="image/*" capture="environment" style="display:none">
+<script>
+var S={token:null,est:null,defC:null,defL:null,form:{},extra:{},foto:null};
+var LS={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'')}
+function toast(t){var x=$('toast');x.textContent=t;x.classList.add('on');setTimeout(function(){x.classList.remove('on')},3500)}
+function carg(on,t){$('carg').textContent=t||'Guardando…';$('carg').classList.toggle('on',!!on)}
+var API='https://script.google.com/macros/s/AKfycbyDDki9lvvxvyCqhSv000ttwnHh37Xw9M61I4Lr3IMOCdGiqc67UQ2Sd8QTW_SX6o5YyA/exec';
+function run(fn,args,ok,err){carg(true);var fail=function(m){if(/sesi[oó]n (vencida|ya est)/i.test(m)){salirLocal();return}err?err(m):alert(m)};fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:args||[]})}).then(function(r){return r.json()}).then(function(j){carg(false);if(j&&j.ok){ok&&ok(j.data)}else{fail((j&&j.error)||'Error del servidor')}}).catch(function(e){carg(false);fail('Sin conexión con el servidor. Revisá internet y volvé a intentar.')})}
+function dispositivo(){var d=LS.get('sigs_disp');if(!d){d='D'+Math.random().toString(36).slice(2,10);LS.set('sigs_disp',d)}return d}
+function salirLocal(){S.token=null;LS.set('sigs_token',null);pantallaIngreso()}
+function tomarFoto(input,cb){var el=$(input);el.value='';el.onchange=function(){var f=el.files&&el.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var img=new Image();img.onload=function(){var m=800,w=img.width,h=img.height,k=Math.min(1,m/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.7))};img.src=rd.result};rd.readAsDataURL(f)};el.click()}
+
+/* ---------- Ingreso ---------- */
+function pantallaIngreso(){
+  $('app').innerHTML='<div class="login"><div class="cab"><span class="marcaCDS">CUENCA DEL SUR</span><h1>SIGS</h1><div style="color:#C9D6E3;font-size:15px">Monitoreo y Portería</div></div><div class="cuerpo"><h2 style="margin:0;font-size:20px">Ingresar</h2><div id="ing">Cargando…</div></div></div>';
+  run('inicio',[],function(d){
+    var pu=LS.get('sigs_puesto');if(d.puestos.indexOf(pu)<0)pu=d.puestos[0];
+    $('ing').innerHTML='<div style="display:flex;flex-direction:column;gap:14px">'+
+      (d.puestos.length>1?'<div><label class="l" for="pu">Puesto</label><select id="pu">'+d.puestos.map(function(p){return'<option'+(p===pu?' selected':'')+'>'+esc(p)+'</option>'}).join('')+'</select></div>':'<input type="hidden" id="pu" value="'+esc(pu)+'">')+
+      '<div><label class="l" for="us">¿Quién sos?</label><select id="us"><option value="">Elegí tu nombre</option>'+d.usuarios.map(function(u){return'<option>'+esc(u)+'</option>'}).join('')+'</select></div>'+
+      '<div><label class="l" for="cl">Clave de 4 números</label><input id="cl" type="password" inputmode="numeric" maxlength="6" autocomplete="off" style="font-size:22px;letter-spacing:8px"></div>'+
+      '<div class="nota">Al tocar Ingresar se abre la cámara para la foto de ingreso. Solo la ve la gerencia.</div>'+
+      '<div class="err" id="er"></div><button class="btn" id="bi">Ingresar y tomar foto</button></div>';
+    $('bi').onclick=function(){
+      var n=$('us').value,c=$('cl').value.trim(),p=$('pu').value;$('er').textContent='';
+      if(!n||!c){$('er').textContent='Elegí tu nombre y poné tu clave.';return}
+      tomarFoto('cam',function(foto){
+        run('ingresar',[{nombre:n,clave:c,puesto:p,foto:foto,dispositivo:dispositivo()}],function(r){S.token=r.token;LS.set('sigs_token',r.token);LS.set('sigs_puesto',p);cargarTurno()},function(m){$('er').textContent=m});
+      });
+    };
+  },function(m){$('ing').innerHTML='<div class="err">'+esc(m)+'</div>'});
+}
+
+/* ---------- Mi turno ---------- */
+var TIMER=null;
+function cargarTurno(){run('estado',[S.token],function(e){S.est=e;S.desfase=Date.now()-e.ahoraMs;pantallaTurno()})}
+function pantallaTurno(){
+  var e=S.est;clearInterval(TIMER);
+  var h='<div class="top"><div class="fila" style="justify-content:space-between"><span class="marca">SIGS · '+esc(e.puesto.toUpperCase())+'</span><span style="font-size:13px;color:#C9D6E3">Ingreso '+esc(e.ingreso)+'</span></div><h1>Hola, '+esc(e.usuario.split(' ')[0])+'</h1><div class="sub">Turno '+esc(e.turno)+'</div></div><div class="cont">';
+  if(!e.checkInicio){
+    h+='<div class="aviso na"><div style="font-size:12px;font-weight:700;letter-spacing:1px;color:#9A4A05">PASO 1 · RECIBIR EL TURNO</div><div style="font-size:17px;font-weight:700;margin:4px 0">Checklist de recepción pendiente</div><div id="cuenta"></div></div>';
+    h+='<button class="grande" onclick="pantallaChecklist(\'inicio\')"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3 8-8"></path><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"></path></svg><div><b>Recibir el turno</b><span>Checklist de inicio</span></div></button>';
+  } else {
+    h+='<div class="aviso ok">Turno recibido · checklist cargado '+esc(e.checkInicio.split('|')[1]||'')+'</div>';
+  }
+  h+='<div class="dos"><button class="mini" onclick="pantallaNovedad()"><b>Nueva novedad</b><span>Libro de Novedades</span></button>'+
+     '<button class="mini" onclick="pantallaEntregar()"'+(e.checkInicio?'':' disabled style="opacity:.5"')+'><b>Entregar el turno</b><span>'+(e.fin?'Desde las '+esc(restar15(e.finMs)):'Al final del turno')+'</span></button></div>';
+  if(e.anterior){var a=e.anterior;
+    h+='<div class="card"><h2>Lo que dejó el turno anterior</h2><div class="punto"><i style="background:var(--az)"></i><div>'+esc(a.usuario)+' · '+(a.estado==='Entregada'?'entregó '+esc(a.fin):'<b style="color:var(--ma)">no entregó el turno</b>')+'</div></div>'+
+      (a.bateria!==''?'<div class="punto"><i style="background:'+(Number(a.bateria)>=e.bateriaMinima?'#2E7D32':'var(--ma)')+'"></i><div>Celular entregado con <b>'+esc(a.bateria)+'%</b></div></div>':'')+
+      (a.indicaciones?'<div class="punto"><i></i><div>'+esc(a.indicaciones)+'</div></div>':'')+'</div>';}
+  if(e.novedades.length){h+='<div class="card"><h2>Novedades abiertas (últimos días)</h2>'+e.novedades.map(function(n){return'<div class="punto"><i style="background:'+(/cr[ií]tica|alta/i.test(n.prioridad)?'var(--ma)':'var(--na)')+'"></i><div>'+esc(n.texto)+'<div class="nota">'+esc(n.categoria)+' · '+esc(n.quien)+' · '+esc(n.cuando)+' · '+esc(n.estado)+'</div></div></div>'}).join('')+'</div>'}
+  h+='<button class="btn sec" onclick="cargarTurno()">Actualizar</button></div>';
+  $('app').innerHTML=h;
+  if(!e.checkInicio){var tick=function(){var el=$('cuenta');if(!el)return;var rest=Math.ceil((e.ingresoMs+e.minRecepcion*60000-(Date.now()-S.desfase))/60000);el.innerHTML=rest>0?'Te quedan <b style="color:#9A4A05">'+rest+' minutos</b> para cargarlo.':'<b style="color:var(--ma)">Se pasó el plazo de '+e.minRecepcion+' minutos.</b> Cargalo ahora: queda registrado como tarde.'};tick();TIMER=setInterval(tick,20000)}
+}
+function restar15(ms){if(!ms)return'';var d=new Date(ms-15*60000);return('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function cab(t,sub){return'<div class="top"><div class="fila"><button class="volver" aria-label="Volver" onclick="pantallaTurno()">‹</button><h1 style="margin:0;font-size:19px">'+esc(t)+'</h1></div>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div>'}
+
+/* ---------- Preguntas del formulario ---------- */
+function preguntaHTML(it){
+  if(it.tipo==='SECCION')return'<h2 style="margin:6px 0 0">'+esc(it.titulo)+'</h2>';
+  var v=S.form[it.id],t='<div class="t">'+esc(it.titulo||'')+(it.requerido?' *':'')+'</div>';
+  if(it.opciones.length){
+    return'<div class="preg">'+t+'<div class="seg">'+it.opciones.map(function(o){var on=v===o,mal=on&&it.correcta&&norm(o)!==norm(it.correcta);return'<button type="button" class="'+(on?'on':'')+(mal?' mal':'')+'" onclick="elegir(\''+it.id+'\',this)" data-v="'+esc(o)+'">'+esc(o)+'</button>'}).join('')+'</div></div>';
+  }
+  if(it.tipo==='TIME')return'<div class="preg">'+t+'<input type="time" value="'+esc(v||'')+'" onchange="S.form[\''+it.id+'\']=this.value"></div>';
+  return'<div class="preg">'+t+'<textarea oninput="S.form[\''+it.id+'\']=this.value;if(window.revisarGrave)revisarGrave()">'+esc(v||'')+'</textarea></div>';
+}
+function elegir(id,b){S.form[id]=b.getAttribute('data-v');var p=b.parentNode;[].forEach.call(p.children,function(x){x.className=''});var it=buscarItem(id);b.className='on'+(it&&it.correcta&&norm(S.form[id])!==norm(it.correcta)?' mal':'');if(window.alElegir)alElegir(id)}
+function buscarItem(id){var d=(S.def||{items:[]}).items;for(var i=0;i<d.length;i++)if(String(d[i].id)===String(id))return d[i]}
+function visibles(def){return def.items.filter(function(i){return!i.rol})}
+
+/* ---------- Checklist ---------- */
+function pantallaChecklist(tipo){
+  var cargar=function(def){S.def=def;S.defC=def;S.form={};S.extra={tipo:tipo,bateria:'',guardia:{},turno:S.est.turno};S.foto=null;dibujarChecklist()};
+  S.defC?cargar(S.defC):run('formulario',[S.token,'checklist'],cargar);
+}
+function dibujarChecklist(){
+  var e=S.est,x=S.extra,ini=x.tipo==='inicio',window_alElegir=null;window.alElegir=null;window.revisarGrave=null;
+  var h=cab(ini?'Recibir el turno':'Checklist de entrega',ini?'Inicio de turno':'Finalización de turno')+'<div class="cont">';
+  if(!ini&&e.finMs&&(Date.now()-S.desfase)<e.finMs-15*60000)h+='<div class="aviso na">Faltan más de 15 minutos para el fin del turno ('+esc(e.fin)+'). Si lo cargás ahora queda registrado como <b>anticipado</b>.</div>';
+  h+='<div class="card"><h2>Turno</h2><select id="tu" onchange="S.extra.turno=this.value">'+e.turnos.map(function(t){return'<option'+(t===x.turno?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'</select></div>';
+  if(ini&&e.anterior)h+='<div class="card"><h2>Traspaso</h2><div class="fila" style="justify-content:space-between;font-size:14px"><span>Te entregó</span><b>'+esc(e.anterior.usuario)+'</b></div></div>';
+  h+='<div class="card"><h2>Elementos de guardia</h2><div><label class="l" for="bat">Batería del celular (%) *</label><input id="bat" type="number" inputmode="numeric" min="0" max="100" value="'+esc(x.bateria)+'" oninput="S.extra.bateria=this.value"></div>'+
+    ['Cargador en el puesto','App de cámaras con sesión iniciada','Saldo y señal para llamar'].map(function(g){var v=x.guardia[g];return'<div class="preg"><div class="t">'+esc(g)+' *</div><div class="seg"><button type="button" class="'+(v==='Sí'?'on':'')+'" onclick="guardia(this,\''+esc(g)+'\',\'Sí\')">Sí</button><button type="button" class="'+(v==='No'?'on mal':'')+'" onclick="guardia(this,\''+esc(g)+'\',\'No\')">No</button></div></div>'}).join('')+
+    (ini?'<div class="nota">Menos de '+e.bateriaMinima+'% queda registrado a nombre de quien entregó.</div>':'')+'</div>';
+  h+='<div class="card"><h2>Controles del puesto</h2>'+visibles(S.defC).map(preguntaHTML).join('')+'</div>';
+  h+='<div class="card"><h2>Foto (opcional)</h2><button type="button" class="btn sec" onclick="fotoCheck()" id="bf">'+(S.foto?'Foto cargada ✓ · cambiar':'Sacar foto de una falla')+'</button></div>';
+  h+='<div class="err" id="er"></div><button class="btn" onclick="enviarCheck()">'+(ini?'Confirmar y recibir el turno':'Enviar checklist de entrega')+'</button><div class="nota" style="text-align:center">Al confirmar declarás que hiciste cada control. Queda registrado con tu nombre, fecha y hora.</div></div>';
+  $('app').innerHTML=h;window.scrollTo(0,0);
+}
+function guardia(b,g,v){S.extra.guardia[g]=v;var p=b.parentNode;[].forEach.call(p.children,function(x){x.className=''});b.className='on'+(v==='No'?' mal':'')}
+function fotoCheck(){tomarFoto('cam2',function(f){S.foto=f;$('bf').textContent='Foto cargada ✓ · cambiar'})}
+function enviarCheck(){
+  var x=S.extra,er=$('er');er.textContent='';
+  var bat=Number(x.bateria);if(x.bateria===''||!(bat>=0&&bat<=100)){er.textContent='Indicá la batería del celular.';return}
+  if(Object.keys(x.guardia).length<3){er.textContent='Respondé los elementos de guardia.';return}
+  var vis=visibles(S.defC),mal=[];
+  for(var i=0;i<vis.length;i++){var it=vis[i];if(it.tipo==='SECCION')continue;var v=S.form[it.id];
+    if(it.requerido&&it.opciones.length&&!v){er.textContent='Falta: '+it.titulo;return}
+    if(it.correcta&&v&&norm(v)!==norm(it.correcta))mal.push(it.titulo)}
+  var anom=vis.filter(function(i){return/anomal/i.test(i.titulo)})[0];
+  if(anom&&(mal.length||bat<S.est.bateriaMinima||JSON.stringify(x.guardia).indexOf('"No"')>=0)&&!String(S.form[anom.id]||'').trim()&&mal.length){er.textContent='Marcaste fallas: describilas en "'+anom.titulo+'".';return}
+  run('enviarChecklist',[S.token,x.tipo,{valores:S.form,bateria:bat,guardia:x.guardia,turno:x.turno,foto:S.foto,entrego:S.est.anterior?S.est.anterior.usuario:''}],function(m){toast(m);cargarTurno();if(x.tipo==='fin')setTimeout(pantallaEntregar,600)},function(m){er.textContent=m});
+}
+
+/* ---------- Novedad ---------- */
+var GRAVE=/grabador|\bnvr\b|\bdvr\b|todas las c[aá]maras|ninguna c[aá]mara|sin c[aá]maras|sin energ|corte (general )?de (luz|energ)|alambr\w* (cortad|rot|ca[ií]d)|intrus|robo|hurto|incendio|fuego|humo/i;
+function pantallaNovedad(){
+  var cargar=function(def){S.def=def;S.defL=def;S.form={};S.foto=null;
+    var tm=def.items.filter(function(i){return i.tipo==='TIME'})[0];if(tm){var d=new Date();S.form[tm.id]=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+    dibujarNovedad()};
+  S.defL?cargar(S.defL):run('formulario',[S.token,'libro'],cargar);
+}
+function dibujarNovedad(){
+  var d=S.defL;
+  window.alElegir=function(id){var it=buscarItem(id);if(!/categor/i.test(it.titulo))return;var df=d.defaults[norm(S.form[id]).slice(0,8)];if(!df)return;
+    d.items.forEach(function(o){if(/prioridad/i.test(o.titulo)){var m=o.opciones.filter(function(x){return norm(x)===norm(df.prioridad)})[0];if(m)S.form[o.id]=m}
+      if(/area/i.test(norm(o.titulo))){var m2=o.opciones.filter(function(x){return norm(x)===norm(df.area)})[0];if(m2)S.form[o.id]=m2}});
+    var y=window.scrollY;dibujarNovedad();window.scrollTo(0,y)};
+  window.revisarGrave=function(){var g=$('grave');if(!g)return;var t=d.items.map(function(i){return S.form[i.id]||''}).join(' ');g.style.display=GRAVE.test(t)?'block':'none'};
+  var h=cab('Nueva novedad',esc(S.est.usuario)+' · turno '+esc(S.est.turno))+'<div class="cont"><div class="card">'+visibles(d).map(preguntaHTML).join('')+'</div>'+
+    '<div class="card"><h2>Foto (opcional)</h2><button type="button" class="btn sec" id="bf" onclick="tomarFoto(\'cam2\',function(f){S.foto=f;$(\'bf\').textContent=\'Foto cargada ✓ · cambiar\'})">'+(S.foto?'Foto cargada ✓ · cambiar':'Sacar foto')+'</button></div>'+
+    '<div class="aviso ma" id="grave" style="display:none"><b>Parece una falla grave.</b> Al guardarla le llega un aviso inmediato a la gerencia. Avisá también por teléfono.</div>'+
+    '<div class="err" id="er"></div><button class="btn" onclick="enviarNov()">Guardar novedad</button><div class="nota" style="text-align:center">Declarás que la información es veraz. Queda con tu nombre y la hora exacta de carga.</div></div>';
+  $('app').innerHTML=h;revisarGrave();
+}
+function enviarNov(){
+  var er=$('er');er.textContent='';var vis=visibles(S.defL);
+  for(var i=0;i<vis.length;i++){var it=vis[i];if(it.tipo==='SECCION'||!it.requerido)continue;if(!String(S.form[it.id]||'').trim()){er.textContent='Falta: '+it.titulo;return}}
+  run('enviarNovedad',[S.token,{valores:S.form,foto:S.foto,turno:S.est.turno}],function(m){toast(m);cargarTurno()},function(m){er.textContent=m});
+}
+
+/* ---------- Entregar ---------- */
+function pantallaEntregar(){
+  var e=S.est;
+  var h=cab('Entregar el turno','Turno '+esc(e.turno))+'<div class="cont">';
+  if(!e.checkFin){
+    h+='<div class="aviso na">Para entregar, primero cargá el <b>checklist de entrega</b> (en los últimos 15 minutos del turno).</div><button class="btn" onclick="pantallaChecklist(\'fin\')">Cargar checklist de entrega</button>';
+  } else {
+    h+='<div class="aviso ok">Checklist de entrega cargado '+esc(e.checkFin.split('|')[1]||'')+'</div>'+
+      '<div class="card"><h2>Para el que recibe</h2><div><label class="l" for="rec">Le entregás a</label><select id="rec"><option value="">Elegí</option>'+e.operadores.map(function(o){return'<option>'+esc(o)+'</option>'}).join('')+'</select></div>'+
+      '<div><label class="l" for="ind">Indicaciones que dejás</label><textarea id="ind" placeholder="Ej: mantenimiento viene a las 8 por la cámara 8"></textarea></div></div>'+
+      '<div class="aviso" style="background:var(--os);color:#C9D6E3">Al entregar se cierra tu sesión y el celular vuelve a la pantalla de ingreso. El que recibe entra con su nombre, su clave y la foto. <b style="color:#fff">Hasta que ingrese, el turno sigue a tu cargo.</b></div>'+
+      '<div class="err" id="er"></div><button class="btn na" onclick="entregarYa()">Entregar y cerrar mi sesión</button>';
+  }
+  h+='<button class="btn sec" onclick="if(confirm(\'¿Avisar a la gerencia que tu relevo no llegó?\'))run(\'relevoNoLlego\',[S.token],function(m){toast(m)})">Relevo no llegó</button></div>';
+  $('app').innerHTML=h;window.scrollTo(0,0);
+}
+function entregarYa(){
+  var r=$('rec').value,er=$('er');if(!r){er.textContent='Elegí a quién le entregás.';return}
+  run('entregar',[S.token,{recibe:r,indicaciones:$('ind').value}],function(m){toast(m);salirLocal()},function(m){er.textContent=m});
+}
+
+/* ---------- Arranque ---------- */
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
+S.token=LS.get('sigs_token');
+if(S.token)cargarTurno();else pantallaIngreso();
+</script>
+</body>
+</html>
