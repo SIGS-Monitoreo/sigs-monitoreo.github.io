@@ -93,7 +93,7 @@ function pantallaIngreso(){
     $('bi').onclick=function(){
       var n=$('us').value,c=$('cl').value.trim(),p=$('pu').value;$('er').textContent='';
       if(!n||!c){$('er').textContent='Elegí tu nombre y poné tu clave.';return}
-      run('ingresar',[{nombre:n,clave:c,puesto:p,dispositivo:dispositivo()}],function(r){S.token=r.token;LS.set('sigs_token',r.token);if(r.rol==='gerencia'){LS.set('sigs_rol','gerencia');cargarTablero();return}LS.set('sigs_rol',null);LS.set('sigs_puesto',p);cargarTurno()},function(m){$('er').textContent=m});
+      run('ingresar',[{nombre:n,clave:c,puesto:p,dispositivo:dispositivo()}],function(r){S.token=r.token;LS.set('sigs_token',r.token);if(r.rol==='gerencia'){LS.set('sigs_rol','gerencia');location.href='tablero.html';return}LS.set('sigs_rol',null);LS.set('sigs_puesto',p);cargarTurno()},function(m){$('er').textContent=m});
     };
   },function(m){$('ing').innerHTML='<div class="err">'+esc(m)+'</div>'});
 }
@@ -258,7 +258,7 @@ function num(n,t,c){return'<div class="card" style="padding:12px;gap:2px"><b sty
 /* ---------- Arranque ---------- */
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
 S.token=LS.get('sigs_token');
-if(S.token){LS.get('sigs_rol')==='gerencia'?cargarTablero():cargarTurno()}else pantallaIngreso();
+if(S.token){LS.get('sigs_rol')==='gerencia'?location.replace('tablero.html'):cargarTurno()}else pantallaIngreso();
 </script>
 </body>
 </html>
