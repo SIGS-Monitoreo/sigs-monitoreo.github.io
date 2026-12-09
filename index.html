@@ -83,7 +83,8 @@ function tomarFoto(input,cb){var el=$(input);el.value='';el.onchange=function(){
 /* ---------- Ingreso ---------- */
 function pantallaIngreso(){
   $('app').innerHTML='<div class="login"><div class="cab"><span class="marcaCDS">CUENCA DEL SUR</span><h1>SIGS</h1><div style="color:#C9D6E3;font-size:15px">Monitoreo y Portería</div></div><div class="cuerpo"><h2 style="margin:0;font-size:20px">Ingresar</h2><div id="ing">Cargando…</div></div></div>';
-  run('inicio',[],function(d){
+  // Muestra al instante la última lista guardada en el celular y la actualiza en segundo plano.
+  var dib=function(d){
     var pu=LS.get('sigs_puesto');if(d.puestos.indexOf(pu)<0)pu=d.puestos[0];
     $('ing').innerHTML='<div style="display:flex;flex-direction:column;gap:14px">'+
       (d.puestos.length>1?'<div><label class="l" for="pu">Puesto</label><select id="pu">'+d.puestos.map(function(p){return'<option'+(p===pu?' selected':'')+'>'+esc(p)+'</option>'}).join('')+'</select></div>':'<input type="hidden" id="pu" value="'+esc(pu)+'">')+
@@ -95,7 +96,14 @@ function pantallaIngreso(){
       if(!n||!c){$('er').textContent='Elegí tu nombre y poné tu clave.';return}
       run('ingresar',[{nombre:n,clave:c,puesto:p,dispositivo:dispositivo()}],function(r){S.token=r.token;LS.set('sigs_token',r.token);if(r.rol==='gerencia'){LS.set('sigs_rol','gerencia');location.href='tablero.html';return}LS.set('sigs_rol',null);LS.set('sigs_puesto',p);cargarTurno()},function(m){$('er').textContent=m});
     };
-  },function(m){$('ing').innerHTML='<div class="err">'+esc(m)+'</div>'});
+  };
+  var guard=LS.get('sigs_inicio'),previo=null;try{previo=guard&&JSON.parse(guard)}catch(e){}
+  if(previo)dib(previo);
+  fetch(API,{method:'POST',body:JSON.stringify({fn:'inicio',args:[]})}).then(function(r){return r.json()}).then(function(j){
+    if(!j||!j.ok){if(!previo)$('ing').innerHTML='<div class="err">'+esc((j&&j.error)||'Error del servidor')+'</div>';return}
+    var nuevo=JSON.stringify(j.data);LS.set('sigs_inicio',nuevo);
+    if(!previo||(nuevo!==guard&&!($('cl')&&$('cl').value)))dib(j.data);
+  }).catch(function(){if(!previo)$('ing').innerHTML='<div class="err">Sin conexión. Revisá internet y volvé a intentar.</div>'});
 }
 
 /* ---------- Mi turno ---------- */

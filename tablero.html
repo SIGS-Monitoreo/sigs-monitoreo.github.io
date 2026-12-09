@@ -14,11 +14,15 @@
   var FN=['obtenerDatosTablero','tableroAbrirReclamo','tableroRegistrarAviso','tableroCerrarReclamo','tableroCerrarPendiente'];
   function mk(ok,err){var o={withSuccessHandler:function(f){return mk(f,err)},withFailureHandler:function(f){return mk(ok,f)}};
     FN.forEach(function(fn){o[fn]=function(){var a=[].slice.call(arguments);
+      // Lectura del tablero: muestra al instante la última copia guardada en el celular y después la actualiza.
+      var lect=fn==='obtenerDatosTablero';
+      if(lect){var g=null;try{g=JSON.parse(localStorage.getItem('sigs_tablero')||'null')}catch(e){}if(g&&ok){var okReal=ok;setTimeout(function(){okReal(g)},0)}}
+      var okF=ok;if(lect)okF=function(d){try{localStorage.setItem('sigs_tablero',JSON.stringify(d))}catch(e){}ok&&ok(d)};
       fetch(API,{method:'POST',body:JSON.stringify({fn:'tableroSigs',args:[TOKEN,fn,a]})}).then(function(r){return r.json()})
-      .then(function(j){if(j&&j.ok){ok&&ok(j.data)}else{var m=(j&&j.error)||'Error del servidor';if(/sesi[oó]n (vencida|ya est)/i.test(m)){try{localStorage.removeItem('sigs_token');localStorage.removeItem('sigs_rol')}catch(e){}location.replace('./');return}err&&err(new Error(m))}})
+      .then(function(j){if(j&&j.ok){okF&&okF(j.data)}else{var m=(j&&j.error)||'Error del servidor';if(/sesi[oó]n (vencida|ya est)/i.test(m)){try{localStorage.removeItem('sigs_token');localStorage.removeItem('sigs_rol');localStorage.removeItem('sigs_tablero')}catch(e){}location.replace('./');return}err&&err(new Error(m))}})
       .catch(function(){err&&err(new Error('Sin conexión con el servidor. Revisá internet y volvé a intentar.'))})}});return o}
   window.google={script:{run:mk(),url:{getLocation:function(cb){var p={};new URLSearchParams(location.search).forEach(function(v,k){p[k]=v});cb({parameter:p,hash:location.hash})}}}};
-  window.sigsSalir=function(){fetch(API,{method:'POST',body:JSON.stringify({fn:'salirGerencia',args:[TOKEN]})}).catch(function(){});try{localStorage.removeItem('sigs_token');localStorage.removeItem('sigs_rol')}catch(e){}location.replace('./')};
+  window.sigsSalir=function(){fetch(API,{method:'POST',body:JSON.stringify({fn:'salirGerencia',args:[TOKEN]})}).catch(function(){});try{localStorage.removeItem('sigs_token');localStorage.removeItem('sigs_rol');localStorage.removeItem('sigs_tablero')}catch(e){}location.replace('./')};
 })();
 </script>
 <style>#sigsSalir{position:fixed;right:12px;bottom:12px;z-index:9999;background:#0E2238;color:#fff;border:0;border-radius:20px;padding:10px 16px;font:600 14px Inter,Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25)}</style>
