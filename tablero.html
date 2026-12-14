@@ -86,7 +86,7 @@ main{max-width:1440px;margin:0 auto;padding:8px 28px 40px}
 .lbf{display:flex;gap:8px;flex-wrap:wrap;font-weight:500}
 .lbf input{border:1px solid var(--line);border-radius:8px;padding:8px 11px;font:500 12.5px Inter;width:200px;color:var(--ink)}
 .lbVer{font:600 12.5px Inter;color:var(--brand);text-decoration:none;white-space:nowrap}
-.lb-day{font-family:Archivo;font-size:12px;font-weight:700;letter-spacing:.4px;color:var(--brand-d);margin:18px 0 2px;text-transform:capitalize}
+.lb-day{font-family:Archivo;font-size:12px;font-weight:700;letter-spacing:.4px;color:var(--brand-d);margin:18px 0 2px}
 .lb{display:grid;grid-template-columns:70px 1fr;gap:14px;padding:13px 0;border-top:1px solid var(--line)}
 .lb:first-child{border-top:0}
 .lb .h{font-weight:700;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -433,7 +433,7 @@ function renderLibro(){
   const q=nrm($('#lQ').value),es=$('#lEs').value,p=$('#lPr').value,a=$('#lAr').value;
   const rows=NV.filter(x=>(!es||(es==='abiertas')!==/^resuelta/i.test(x.es))&&(!p||x.pr===p)&&(!a||x.ar===a)&&(!q||nrm([x.de,x.ac,x.op,x.cat,x.ar,x.oc].join(' ')).includes(q))).sort((x,y)=>y.d-x.d);
   let html='',dia='';
-  rows.slice(0,lbShown).forEach(x=>{const k=x.d.toDateString();if(k!==dia){dia=k;html+=`<div class="lb-day">${esc(x.d.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'}))}</div>`}html+=lbItem(x)});
+  rows.slice(0,lbShown).forEach(x=>{const k=x.d.toDateString();if(k!==dia){dia=k;const f=x.d.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});html+=`<div class="lb-day">${esc(f.charAt(0).toUpperCase()+f.slice(1))}</div>`}html+=lbItem(x)});
   $('#lbFeed').innerHTML=html||'<div class="sub">No hay novedades con esos filtros.</div>';
   $('#lMore').style.display=rows.length>lbShown?'':'none';$('#lMore').textContent=`Mostrar más (${rows.length-lbShown} restantes)`;
   const h24=NV.filter(x=>REF-x.d<=864e5).length,ab=NV.filter(x=>!/^resuelta/i.test(x.es)).length;
