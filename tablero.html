@@ -83,6 +83,20 @@ select{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='htt
 
 main{max-width:1440px;margin:0 auto;padding:8px 28px 40px}
 .view{display:none}.view.on{display:block}
+.lbf{display:flex;gap:8px;flex-wrap:wrap;font-weight:500}
+.lbf input{border:1px solid var(--line);border-radius:8px;padding:8px 11px;font:500 12.5px Inter;width:200px;color:var(--ink)}
+.lbVer{font:600 12.5px Inter;color:var(--brand);text-decoration:none;white-space:nowrap}
+.lb-day{font-family:Archivo;font-size:12px;font-weight:700;letter-spacing:.4px;color:var(--brand-d);margin:18px 0 2px;text-transform:capitalize}
+.lb{display:grid;grid-template-columns:70px 1fr;gap:14px;padding:13px 0;border-top:1px solid var(--line)}
+.lb:first-child{border-top:0}
+.lb .h{font-weight:700;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+.lb .h small{display:block;font-weight:500;font-size:11px;color:var(--ink-3);margin-top:2px}
+.lb .who{font-size:12px;color:var(--ink-3);margin-bottom:6px;display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.lb .who b{color:var(--ink-2)}
+.lb .tx{font-size:13.5px;color:var(--ink);line-height:1.45}
+.lb .ac{font-size:12.5px;color:var(--ink-2);margin-top:5px;line-height:1.4}
+.lb .ac b{color:var(--ink-3);font-weight:600}
+@media (max-width:640px){#kpisL{grid-template-columns:repeat(2,1fr)!important}.lb{grid-template-columns:52px 1fr;gap:10px}.lbf input{width:100%}}
 .grid{display:grid;gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
 .card h3{font-size:14px;font-weight:700;font-stretch:105%;display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -256,6 +270,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;color:var(--ink-3);fon
     </div>
     <nav>
       <a href="#direccion" data-v="direccion">Vista Dirección</a>
+      <a href="#libro" data-v="libro">Libro de Novedades</a>
       <a href="#operativo" data-v="operativo">Vista Operativa</a>
       <a href="#seguimiento" data-v="seguimiento">Seguimiento</a>
     </nav>
@@ -277,6 +292,9 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;color:var(--ink-3);fon
   <section class="view" id="v-direccion">
     <div class="sec">Equipos fuera de servicio</div>
     <div class="card oos" id="oos"></div>
+
+    <div class="sec">Libro de novedades · lo último</div>
+    <div class="card"><h3>Últimas novedades registradas <a href="#libro" class="lbVer">Ver el libro completo →</a></h3><div class="sub">Lo que cargaron los operadores en el Libro de Novedades, de lo más nuevo a lo más viejo</div><div id="lbUlt"></div></div>
 
     <div class="sec">Indicadores clave</div>
     <div class="grid kpis" id="kpis"></div>
@@ -308,6 +326,18 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;color:var(--ink-3);fon
       <div class="card"><h3>Novedades por área</h3><div class="sub">Área responsable asignada</div><div class="hb" id="area"></div></div>
       <div class="card"><h3>Novedades por prioridad</h3><div class="sub">Según lo cargado por el operador</div><div class="hb" id="prio"></div></div>
       <div class="card"><h3>Cumplimiento del checklist</h3><div class="sub">Inicios y finalizaciones por operador</div><div id="comp"></div></div>
+    </div>
+  </section>
+
+  <!-- LIBRO DE NOVEDADES -->
+  <section class="view" id="v-libro">
+    <div class="sec">Libro de novedades</div>
+    <div class="grid kpis" id="kpisL" style="grid-template-columns:repeat(4,1fr)"></div>
+    <div class="card" style="margin-top:16px">
+      <h3>Todo lo registrado <span class="lbf"><input id="lQ" placeholder="Buscar en el libro…"><select id="lEs"><option value="">Todos los estados</option><option value="abiertas">Abiertas</option><option value="resueltas">Resueltas</option></select><select id="lPr"></select><select id="lAr"></select></span></h3>
+      <div class="sub">Cada novedad que cargaron los operadores: qué pasó, qué hicieron y si avisaron. También responde a los filtros de período, turno y operador de arriba.</div>
+      <div id="lbFeed"></div>
+      <div style="text-align:center;margin-top:14px"><button class="btn" id="lMore">Mostrar más</button></div>
     </div>
   </section>
 
@@ -377,6 +407,9 @@ function init(j){
   const pr=['',...new Set(D.nv.map(x=>x.pr))],ar=['',...new Set(D.nv.map(x=>x.ar))];
   $('#sPri').innerHTML=pr.map(p=>`<option value="${esc(p)}">${esc(p)||'Todas las prioridades'}</option>`).join('');
   $('#sArea').innerHTML=ar.map(p=>`<option value="${esc(p)}">${esc(p)||'Todas las áreas'}</option>`).join('');
+  const lp=$('#lPr').value,la=$('#lAr').value;
+  $('#lPr').innerHTML=pr.map(p=>`<option value="${esc(p)}" ${p===lp?'selected':''}>${esc(p)||'Todas las prioridades'}</option>`).join('');
+  $('#lAr').innerHTML=ar.map(p=>`<option value="${esc(p)}" ${p===la?'selected':''}>${esc(p)||'Todas las áreas'}</option>`).join('');
   $('#mUpd').textContent=fmtDT(REF);
   if(D.corte&&D.corte>REF){$('#estado').style.display='';$('#estado div').innerHTML='<b>El tablero empieza a contar el '+fmtDT(D.corte)+'.</b> Desde ese momento se suman todos los controles y novedades nuevos.'}
   render();
@@ -385,10 +418,38 @@ $('#fTur').onchange=e=>{F.tu=e.target.value;render()};
 $('#fOp').onchange=e=>{F.op=e.target.value;render()};
 $('#sPri').onchange=$('#sArea').onchange=()=>{shown=12;renderTable()};
 $('#more').onclick=()=>{shown+=25;renderTable()};
+
+// ---------- Libro de novedades (todo lo que cargan los operadores, abierto o resuelto)
+let lbShown=30;
+function lbItem(x){const res=/^resuelta/i.test(x.es);const pc={Crítica:'crit',Alta:'ser',Media:'warn',Baja:'neu'};
+  return `<div class="lb"><div class="h">${x.d.toTimeString().slice(0,5)}<small>${esc(fmtD(x.d))}</small></div><div>
+    <div class="who"><b>${esc(x.op)}</b><span>${esc(x.tu)}</span><span class="tag ${pc[x.pr]||'neu'}"><i></i>${esc(x.pr)}</span><span class="tag ${res?'ok':'warn'}"><i></i>${esc(x.es)}</span><span>${esc(x.cat)} · ${esc(x.ar)}</span></div>
+    <div class="tx">${esc(x.de)}</div>
+    ${x.ac?`<div class="ac"><b>Acciones:</b> ${esc(x.ac)}</div>`:''}
+    ${x.cm?`<div class="ac"><b>¿Se avisó?</b> ${esc(x.cm)}${x.hc?' · '+esc(x.hc):''}</div>`:''}
+    ${x.cp?`<div class="ac"><b>Cierre:</b> ${esc(x.cp)}${x.oc?' — '+esc(x.oc):''}</div>`:''}
+  </div></div>`}
+function renderLibro(){
+  const q=nrm($('#lQ').value),es=$('#lEs').value,p=$('#lPr').value,a=$('#lAr').value;
+  const rows=NV.filter(x=>(!es||(es==='abiertas')!==/^resuelta/i.test(x.es))&&(!p||x.pr===p)&&(!a||x.ar===a)&&(!q||nrm([x.de,x.ac,x.op,x.cat,x.ar,x.oc].join(' ')).includes(q))).sort((x,y)=>y.d-x.d);
+  let html='',dia='';
+  rows.slice(0,lbShown).forEach(x=>{const k=x.d.toDateString();if(k!==dia){dia=k;html+=`<div class="lb-day">${esc(x.d.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'}))}</div>`}html+=lbItem(x)});
+  $('#lbFeed').innerHTML=html||'<div class="sub">No hay novedades con esos filtros.</div>';
+  $('#lMore').style.display=rows.length>lbShown?'':'none';$('#lMore').textContent=`Mostrar más (${rows.length-lbShown} restantes)`;
+  const h24=NV.filter(x=>REF-x.d<=864e5).length,ab=NV.filter(x=>!/^resuelta/i.test(x.es)).length;
+  $('#kpisL').innerHTML=[
+   kpi({ic:IC.n,l:'Novedades en el período',v:nf(NV.length),f:`${NV.filter(x=>x.pr==='Crítica'||x.pr==='Alta').length} de prioridad crítica o alta`}),
+   kpi({ic:IC.p,l:'Últimas 24 horas',v:nf(h24),f:'Cargadas desde ayer a esta hora'}),
+   kpi({ic:IC.a,l:'Abiertas',v:nf(ab),f:'Todavía no figuran como resueltas',cls:ab?'alert':''}),
+   kpi({ic:IC.r,l:'Resueltas',v:nf(NV.length-ab),f:'Cerradas por el operador o desde el tablero'})].join('');
+  $('#lbUlt').innerHTML=NV.slice().sort((x,y)=>y.d-x.d).slice(0,5).map(lbItem).join('')||'<div class="sub">Sin novedades en el período.</div>';
+}
+$('#lQ').oninput=$('#lEs').onchange=$('#lPr').onchange=$('#lAr').onchange=()=>{lbShown=30;renderLibro()};
+$('#lMore').onclick=()=>{lbShown+=30;renderLibro()};
 $('#btnAct').onclick=cargar;
 setInterval(cargar,5*60*1000);
 
-function route(){const v=(location.hash||'#direccion').slice(1);const ok=['direccion','operativo','seguimiento'].includes(v)?v:'direccion';
+function route(){const v=(location.hash||'#direccion').slice(1);const ok=['direccion','libro','operativo','seguimiento'].includes(v)?v:'direccion';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok));}
 document.querySelectorAll('nav a').forEach(a=>a.onclick=e=>{e.preventDefault();location.hash=a.dataset.v;route()});
@@ -404,7 +465,7 @@ function render(){
   $('#mPer').textContent=(F.p==='corte'&&D.corte)?'Desde '+fmtDT(D.corte):(fmtD(mn)+' — '+fmtD(REF)+'/'+REF.getFullYear());
   $('#fCount').textContent=`${nf(CL.length)} controles · ${nf(AL.length)} alertas · ${nf(NV.length)} novedades`;
   renderOOS();renderKPI();renderDist();renderLast();renderDisc();renderCu();
-  renderWeeks();renderAnom();renderHeat();renderBars('#area',count(NV,'ar'),'var(--s3)');renderPrio();renderComp();renderSeg();renderTable();
+  renderWeeks();renderAnom();renderHeat();renderBars('#area',count(NV,'ar'),'var(--s3)');renderPrio();renderComp();renderSeg();renderTable();renderLibro();
   if(typeof refrescarDrawer==='function')refrescarDrawer();
 }
 
