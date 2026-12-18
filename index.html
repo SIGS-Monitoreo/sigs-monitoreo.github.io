@@ -116,6 +116,7 @@ function pantallaIngreso(){
 
 /* ---------- Mi turno ---------- */
 var TIMER=null;
+function actualizarTurno(){LS.set('sigs_est',null);cargarTurno()}
 function cargarTurno(){
   var g=null;try{g=JSON.parse(LS.get('sigs_est')||'null')}catch(e){}
   var poner=function(e){S.est=e;S.desfase=Date.now()-e.ahoraMs;LS.set('sigs_est',JSON.stringify({token:S.token,e:e}))};
@@ -140,7 +141,7 @@ function pantallaTurno(){
       (a.bateria!==''?'<div class="punto"><i style="background:'+(Number(a.bateria)>=e.bateriaMinima?'#2E7D32':'var(--ma)')+'"></i><div>Celular entregado con <b>'+esc(a.bateria)+'%</b></div></div>':'')+
       (a.indicaciones?'<div class="punto"><i></i><div>'+esc(a.indicaciones)+'</div></div>':'')+'</div>';}
   if(e.novedades.length){h+='<div class="card"><h2>Novedades abiertas (últimos días)</h2>'+e.novedades.map(function(n){return'<div class="punto"><i style="background:'+(/cr[ií]tica|alta/i.test(n.prioridad)?'var(--ma)':'var(--na)')+'"></i><div>'+esc(n.texto)+'<div class="nota">'+esc(n.categoria)+' · '+esc(n.quien)+' · '+esc(n.cuando)+' · '+esc(n.estado)+'</div></div></div>'}).join('')+'</div>'}
-  h+='<button class="btn sec" onclick="LS.set('sigs_est',null);cargarTurno()">Actualizar</button></div>';
+  h+='<button class="btn sec" onclick="actualizarTurno()">Actualizar</button></div>';
   $('app').innerHTML=h;
   if(!e.checkInicio){var tick=function(){var el=$('cuenta');if(!el)return;var rest=Math.ceil((e.ingresoMs+e.minRecepcion*60000-(Date.now()-S.desfase))/60000);el.innerHTML=rest>0?'Te quedan <b style="color:#9A4A05">'+rest+' minutos</b> para cargarlo.':'<b style="color:var(--ma)">Se pasó el plazo de '+e.minRecepcion+' minutos.</b> Cargalo ahora: queda registrado como tarde.'};tick();TIMER=setInterval(tick,20000)}
 }
