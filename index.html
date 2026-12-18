@@ -67,7 +67,7 @@ textarea{min-height:84px;resize:vertical}
 <input type="file" id="cam" accept="image/*" capture="user" style="display:none">
 <input type="file" id="cam2" accept="image/*" capture="environment" style="display:none">
 <script>
-var S={token:null,est:null,defC:null,defL:null,form:{},extra:{},foto:null};
+var S={token:null,est:null,defC:null,defL:null,form:{},extra:{},foto:null,vista:''};
 var LS={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -76,8 +76,16 @@ function toast(t){var x=$('toast');x.textContent=t;x.classList.add('on');setTime
 function carg(on,t){$('carg').textContent=t||'Guardando…';$('carg').classList.toggle('on',!!on)}
 var API='https://script.google.com/macros/s/AKfycbyDDki9lvvxvyCqhSv000ttwnHh37Xw9M61I4Lr3IMOCdGiqc67UQ2Sd8QTW_SX6o5YyA/exec';
 function run(fn,args,ok,err){carg(true);var fail=function(m){if(/sesi[oó]n (vencida|ya est)/i.test(m)){salirLocal();return}err?err(m):alert(m)};fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:args||[]})}).then(function(r){return r.json()}).then(function(j){carg(false);if(j&&j.ok){ok&&ok(j.data)}else{fail((j&&j.error)||'Error del servidor')}}).catch(function(e){carg(false);fail('Sin conexión con el servidor. Revisá internet y volvé a intentar.')})}
+/* Pedido en segundo plano, sin cartel de espera (para refrescar lo que ya se muestra). */
+function q(fn,args,ok){fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:args||[]})}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok)ok&&ok(j.data);else if(j&&/sesi[oó]n (vencida|ya est)/i.test(j.error||''))salirLocal()}).catch(function(){})}
+/* Las preguntas de los formularios se guardan en el celular: abren al instante y se actualizan solas. */
+function defGuardada(k){try{return JSON.parse(LS.get('sigs_'+k)||'null')}catch(e){return null}}
+function precargarDefs(){S.defC=S.defC||defGuardada('defC');S.defL=S.defL||defGuardada('defL');
+  if(!S.token)return;
+  q('formulario',[S.token,'checklist'],function(d){S.defC=d;LS.set('sigs_defC',JSON.stringify(d))});
+  q('formulario',[S.token,'libro'],function(d){S.defL=d;LS.set('sigs_defL',JSON.stringify(d))})}
 function dispositivo(){var d=LS.get('sigs_disp');if(!d){d='D'+Math.random().toString(36).slice(2,10);LS.set('sigs_disp',d)}return d}
-function salirLocal(){S.token=null;LS.set("sigs_token",null);LS.set("sigs_rol",null);pantallaIngreso()}
+function salirLocal(){S.token=null;S.est=null;LS.set("sigs_token",null);LS.set("sigs_rol",null);LS.set("sigs_est",null);pantallaIngreso()}
 function tomarFoto(input,cb){var el=$(input);el.value='';el.onchange=function(){var f=el.files&&el.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var img=new Image();img.onload=function(){var m=800,w=img.width,h=img.height,k=Math.min(1,m/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.7))};img.src=rd.result};rd.readAsDataURL(f)};el.click()}
 
 /* ---------- Ingreso ---------- */
@@ -108,9 +116,16 @@ function pantallaIngreso(){
 
 /* ---------- Mi turno ---------- */
 var TIMER=null;
-function cargarTurno(){run('estado',[S.token],function(e){S.est=e;S.desfase=Date.now()-e.ahoraMs;pantallaTurno()})}
+function cargarTurno(){
+  var g=null;try{g=JSON.parse(LS.get('sigs_est')||'null')}catch(e){}
+  var poner=function(e){S.est=e;S.desfase=Date.now()-e.ahoraMs;LS.set('sigs_est',JSON.stringify({token:S.token,e:e}))};
+  if(g&&g.token===S.token&&g.e){S.est=g.e;if(S.desfase==null)S.desfase=0;pantallaTurno();
+    q('estado',[S.token],function(e){poner(e);if(S.vista==='turno')pantallaTurno()})}
+  else run('estado',[S.token],function(e){poner(e);pantallaTurno()});
+  if(!S.defC||!S.defL)precargarDefs();
+}
 function pantallaTurno(){
-  var e=S.est;clearInterval(TIMER);
+  var e=S.est;clearInterval(TIMER);S.vista='turno';
   var h='<div class="top"><div class="fila" style="justify-content:space-between"><span class="marca">SIGS · '+esc(e.puesto.toUpperCase())+'</span><span style="font-size:13px;color:#C9D6E3">Ingreso '+esc(e.ingreso)+'</span></div><h1>Hola, '+esc(e.usuario.split(' ')[0])+'</h1><div class="sub">Turno '+esc(e.turno)+'</div></div><div class="cont">';
   if(!e.checkInicio){
     h+='<div class="aviso na"><div style="font-size:12px;font-weight:700;letter-spacing:1px;color:#9A4A05">PASO 1 · RECIBIR EL TURNO</div><div style="font-size:17px;font-weight:700;margin:4px 0">Checklist de recepción pendiente</div><div id="cuenta"></div></div>';
@@ -125,7 +140,7 @@ function pantallaTurno(){
       (a.bateria!==''?'<div class="punto"><i style="background:'+(Number(a.bateria)>=e.bateriaMinima?'#2E7D32':'var(--ma)')+'"></i><div>Celular entregado con <b>'+esc(a.bateria)+'%</b></div></div>':'')+
       (a.indicaciones?'<div class="punto"><i></i><div>'+esc(a.indicaciones)+'</div></div>':'')+'</div>';}
   if(e.novedades.length){h+='<div class="card"><h2>Novedades abiertas (últimos días)</h2>'+e.novedades.map(function(n){return'<div class="punto"><i style="background:'+(/cr[ií]tica|alta/i.test(n.prioridad)?'var(--ma)':'var(--na)')+'"></i><div>'+esc(n.texto)+'<div class="nota">'+esc(n.categoria)+' · '+esc(n.quien)+' · '+esc(n.cuando)+' · '+esc(n.estado)+'</div></div></div>'}).join('')+'</div>'}
-  h+='<button class="btn sec" onclick="cargarTurno()">Actualizar</button></div>';
+  h+='<button class="btn sec" onclick="LS.set('sigs_est',null);cargarTurno()">Actualizar</button></div>';
   $('app').innerHTML=h;
   if(!e.checkInicio){var tick=function(){var el=$('cuenta');if(!el)return;var rest=Math.ceil((e.ingresoMs+e.minRecepcion*60000-(Date.now()-S.desfase))/60000);el.innerHTML=rest>0?'Te quedan <b style="color:#9A4A05">'+rest+' minutos</b> para cargarlo.':'<b style="color:var(--ma)">Se pasó el plazo de '+e.minRecepcion+' minutos.</b> Cargalo ahora: queda registrado como tarde.'};tick();TIMER=setInterval(tick,20000)}
 }
@@ -149,7 +164,9 @@ function visibles(def){return def.items.filter(function(i){return!i.rol})}
 /* ---------- Checklist ---------- */
 function pantallaChecklist(tipo){
   var cargar=function(def){S.def=def;S.defC=def;S.form={};S.extra={tipo:tipo,bateria:'',guardia:{},turno:S.est.turno};S.foto=null;dibujarChecklist()};
-  S.defC?cargar(S.defC):run('formulario',[S.token,'checklist'],cargar);
+  S.vista='form';S.defC=S.defC||defGuardada('defC');
+  if(S.defC){cargar(S.defC);q('formulario',[S.token,'checklist'],function(d){S.defC=d;LS.set('sigs_defC',JSON.stringify(d))})}
+  else run('formulario',[S.token,'checklist'],function(d){LS.set('sigs_defC',JSON.stringify(d));cargar(d)});
 }
 function dibujarChecklist(){
   var e=S.est,x=S.extra,ini=x.tipo==='inicio',window_alElegir=null;window.alElegir=null;window.revisarGrave=null;
@@ -177,7 +194,9 @@ function enviarCheck(){
     if(it.correcta&&v&&norm(v)!==norm(it.correcta))mal.push(it.titulo)}
   var anom=vis.filter(function(i){return/anomal/i.test(i.titulo)})[0];
   if(anom&&(mal.length||bat<S.est.bateriaMinima||JSON.stringify(x.guardia).indexOf('"No"')>=0)&&!String(S.form[anom.id]||'').trim()&&mal.length){er.textContent='Marcaste fallas: describilas en "'+anom.titulo+'".';return}
-  run('enviarChecklist',[S.token,x.tipo,{valores:S.form,bateria:bat,guardia:x.guardia,turno:x.turno,foto:S.foto,entrego:S.est.anterior?S.est.anterior.usuario:''}],function(m){toast(m);cargarTurno();if(x.tipo==='fin')setTimeout(pantallaEntregar,600)},function(m){er.textContent=m});
+  run('enviarChecklist',[S.token,x.tipo,{valores:S.form,bateria:bat,guardia:x.guardia,turno:x.turno,foto:S.foto,entrego:S.est.anterior?S.est.anterior.usuario:''}],function(m){toast(m);var d=new Date(),marca=x.turno+'|'+('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+    if(x.tipo==='inicio')S.est.checkInicio=marca;else S.est.checkFin=marca;S.est.turno=x.turno;LS.set('sigs_est',JSON.stringify({token:S.token,e:S.est}));
+    if(x.tipo==='fin')pantallaEntregar();else cargarTurno()},function(m){er.textContent=m});
 }
 
 /* ---------- Novedad ---------- */
@@ -186,7 +205,9 @@ function pantallaNovedad(){
   var cargar=function(def){S.def=def;S.defL=def;S.form={};S.foto=null;
     var tm=def.items.filter(function(i){return i.tipo==='TIME'})[0];if(tm){var d=new Date();S.form[tm.id]=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
     dibujarNovedad()};
-  S.defL?cargar(S.defL):run('formulario',[S.token,'libro'],cargar);
+  S.vista='form';S.defL=S.defL||defGuardada('defL');
+  if(S.defL){cargar(S.defL);q('formulario',[S.token,'libro'],function(d){S.defL=d;LS.set('sigs_defL',JSON.stringify(d))})}
+  else run('formulario',[S.token,'libro'],function(d){LS.set('sigs_defL',JSON.stringify(d));cargar(d)});
 }
 function dibujarNovedad(){
   var d=S.defL;
@@ -209,7 +230,7 @@ function enviarNov(){
 
 /* ---------- Entregar ---------- */
 function pantallaEntregar(){
-  var e=S.est;
+  var e=S.est;S.vista='entregar';
   var h=cab('Entregar el turno','Turno '+esc(e.turno))+'<div class="cont">';
   if(!e.checkFin){
     h+='<div class="aviso na">Para entregar, primero cargá el <b>checklist de entrega</b> (en los últimos 15 minutos del turno).</div><button class="btn" onclick="pantallaChecklist(\'fin\')">Cargar checklist de entrega</button>';
