@@ -307,7 +307,10 @@ function num(n,t,c){return'<div class="card" style="padding:12px;gap:2px"><b sty
 /* ---------- Arranque ---------- */
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
 S.token=LS.get('sigs_token');
-if(S.token){LS.get('sigs_rol')==='gerencia'?location.replace('tablero.html'):cargarTurno()}else pantallaIngreso();
+/* El celular del puesto es compartido: cada vez que se abre la app, ingresa quien está de turno con su nombre y su clave.
+   Si es la misma persona, sigue con su misma sesión (el servidor la reconoce). Gerencia sigue entrando directo. */
+if(S.token&&LS.get('sigs_rol')==='gerencia')location.replace('tablero.html');
+else{S.token=null;LS.set('sigs_token',null);LS.set('sigs_est',null);pantallaIngreso()}
 </script>
 </body>
 </html>
